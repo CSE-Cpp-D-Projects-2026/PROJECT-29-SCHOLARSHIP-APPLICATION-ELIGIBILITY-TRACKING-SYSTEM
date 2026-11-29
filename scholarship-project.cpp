@@ -1,9 +1,13 @@
-# include <iostream>
-# include <string>
-# include <vector>
-# include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include <fstream>
+#include <iomanip>
+
 using namespace std;
-struct Scholarship{
+
+struct Scholarship
+{
     int id;
     string name;
     int year;
@@ -11,133 +15,275 @@ struct Scholarship{
     float minmarks;
     float maxincome;
     bool active;
-
 };
-class application{
-   public:
-   int studentid;
-   string name;
-   string program;
-   int year;
-   long int contact;
-   int schemeid;
-   int schemeyear;
-   string appref;
-   bool found;
-   void input()
-   {
-    cout<<"Enter studentid :";
-    cin>>studentid;
 
-    cout<<"Enter name :";
-    cin>>name;
-    cout<<"Enter program :";
-    cin>>program;
-    cout<<"Enter year :";
-    cin>>year;
-    cout<<"Enter contact :";
-    cin>>contact;
-    cout<<"Enter schemeid :";
-    cin>>schemeid;
-    cout<<"Enter schemeyear :";
-    cin>>schemeyear;
-    cout<<"Enter appref :";
-    cin>>appref;
-   }
-    void status(bool active)
+void saveSchemes(vector<Scholarship>& s)
+{
+    ofstream fout("schemes.txt");
+
+    for(int i = 0; i < s.size(); i++)
     {
-
-      if(active==true)
-        {
-            cout<<"Application Accepted";
-        }
-        else
-        {
-            cout<<"The Scheme is inactive.Application Rejected";
-        }
+        fout << s[i].id << " "
+             << s[i].name << " "
+             << s[i].year << " "
+             << s[i].amount << " "
+             << s[i].minmarks << " "
+             << s[i].maxincome << " "
+             << s[i].active << endl;
     }
 
+    fout.close();
+}
+
+void loadSchemes(vector<Scholarship>& s)
+{
+    ifstream fin("schemes.txt");
+
+    Scholarship x;
+
+    while(fin >> x.id >> x.name
+          >> x.year >> x.amount
+          >> x.minmarks >> x.maxincome
+          >> x.active)
+    {
+        s.push_back(x);
+    }
+
+    fin.close();
+}
+
+class application
+{
+public:
+
+    int studentid;
+    string name;
+    string program;
+    int year;
+    long int contact;
+    int schemeid;
+    int schemeyear;
+    string appref;
+    float marks;
+    float annualincome;
+
+    void input()
+    {
+        ifstream fin("students.txt");
+
+        int tempid, tempyear, tempschemeid, tempschemeyear;
+        long int tempcontact;
+        string tempname, tempprogram, tempappref;
+
+        cout << "\nEnter Student ID: ";
+        cin >> studentid;
+
+        while(fin >> tempid >> tempname >> tempprogram
+              >> tempyear >> tempcontact >> tempschemeid
+              >> tempschemeyear >> tempappref)
+        {
+            if(tempid == studentid)
+            {
+                cout << "Student ID Already Exists!";
+                fin.close();
+                return;
+            }
+        }
+
+        fin.close();
+
+        cout << "Enter Name: ";
+        cin >> name;
+
+        cout << "Enter Program: ";
+        cin >> program;
+
+        cout << "Enter Student Year: ";
+        cin >> year;
+
+        cout << "Enter Contact: ";
+        cin >> contact;
+
+        cout << "Enter Scheme ID: ";
+        cin >> schemeid;
+
+        cout << "Enter Scheme Academic Year: ";
+        cin >> schemeyear;
+
+        cout << "Enter Application Reference: ";
+        cin >> appref;
+
+        cout << "Enter Student Marks: ";
+        cin >> marks;
+
+        cout << "Enter Annual Income: ";
+        cin >> annualincome;
+
+        ifstream schemeFile("schemes.txt");
+
+        int id, schemeyr, amount;
+        string schemename;
+        float minmarks, maxincome;
+        bool active;
+
+        bool found = false;
+
+        while(schemeFile >> id >> schemename
+              >> schemeyr >> amount
+              >> minmarks >> maxincome >> active)
+        {
+            if(id == schemeid && schemeyr == schemeyear)
+            {
+                found = true;
+
+                if(!active)
+                {
+                    cout << "\nScheme is Inactive. Application Rejected!";
+                    schemeFile.close();
+                    return;
+                }
+
+                if(marks < minmarks)
+                {
+                    cout << "\nMinimum Marks Criteria Not Satisfied!";
+                    schemeFile.close();
+                    return;
+                }
+
+                if(annualincome >= maxincome)
+                {
+                    cout << "\nAnnual Income Criteria Not Satisfied!";
+                    schemeFile.close();
+                    return;
+                }
+
+                cout << "\nApplication Eligible!";
+                break;
+            }
+        }
+
+        schemeFile.close();
+
+        if(!found)
+        {
+            cout << "\nScheme ID or Academic Year Not Found!";
+            return;
+        }
+
+        ofstream fout("students.txt", ios::app);
+
+        fout << studentid << " " << name << " "
+             << program << " " << year << " "
+             << contact << " " << schemeid << " "
+             << schemeyear << " " << appref << endl;
+
+        fout.close();
+
+        cout << "\nApplication Submitted Successfully!";
+    }
 };
 
-
-int main()
+    int main()
 {
-     ofstream fout("schemes.txt", ios::app);
+    ofstream createStudent("students.txt", ios::app);
+    createStudent.close();
 
+    ofstream createScheme("schemes.txt", ios::app);
+    createScheme.close();
 
     vector<Scholarship>s;
-    bool found = false;
-    bool active=false;
+
+    loadSchemes(s);
+
     int choice;
+
     do
     {
-        cout << "\n--- SCHOLARSHIP MANAGEMENT ---\n";
+        cout << "\n\n--- SCHOLARSHIP MANAGEMENT ---\n";
         cout << "1. Add Scheme\n";
         cout << "2. Display Schemes\n";
         cout << "3. Activate Scheme\n";
         cout << "4. Deactivate Scheme\n";
         cout << "5. Exit\n";
+
         cout << "Enter your choice: ";
         cin >> choice;
-        if (choice == 1)
-        {
 
+        if(choice == 1)
+        {
             Scholarship x;
 
             cout << "Enter Scheme ID: ";
             cin >> x.id;
 
-            bool duplicate=false;
-            for(int i=0;i<s.size();i++)
+            bool duplicate = false;
 
+            for(int i = 0; i < s.size(); i++)
             {
-                if(s[i].id==x.id)
+                if(s[i].id == x.id)
                 {
-                    duplicate=true;
+                    duplicate = true;
                     break;
                 }
             }
+
             if(duplicate)
             {
-                cout<<"\nScheme already exists\n";
+                cout << "\nScheme ID Already Exists!";
+                continue;
             }
-            else
-            {
+
             cin.ignore();
+
             cout << "Enter Scheme Name: ";
             getline(cin, x.name);
+
+            bool nameExists = false;
+
+            for(int i = 0; i < s.size(); i++)
+            {
+                if(s[i].name == x.name)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+
+            if(nameExists)
+            {
+                cout << "\nScheme Name Already Exists!";
+                continue;
+            }
+
             cout << "Enter Academic Year: ";
-            cin>>x.year;
+            cin >> x.year;
+
             cout << "Enter Benefit Amount: ";
-            cin>>x.amount;
+            cin >> x.amount;
+
             cout << "Enter Minimum Marks: ";
-            cin>>x.minmarks;
+            cin >> x.minmarks;
+
             cout << "Enter Maximum Family Income: ";
-            cin>>x.maxincome;
+            cin >> x.maxincome;
+
             x.active = true;
+
             s.push_back(x);
-            cout << "Scheme Added Successfully!\n";
 
+            saveSchemes(s);
 
-        fout << x.id << " "
-       << x.name << " "
-       << x.year << " "
-       << x.amount << " "
-       << x.minmarks << " "
-       << x.maxincome << " "
-       << x.active << endl;
-
-       fout.close();
-
+            cout << "\nScheme Added Successfully!";
         }
 
-
-    }
-
-
-        else if (choice == 2)
+        else if(choice == 2)
         {
-            for (int i = 0; i < s.size(); i++)
+            if(s.empty())
+            {
+                cout << "\nNo Schemes Available!";
+            }
+
+            for(int i = 0; i < s.size(); i++)
             {
                 cout << "\nScheme ID: " << s[i].id;
                 cout << "\nScheme Name: " << s[i].name;
@@ -145,71 +291,89 @@ int main()
                 cout << "\nBenefit Amount: " << s[i].amount;
                 cout << "\nMinimum Marks: " << s[i].minmarks;
                 cout << "\nMaximum Income: " << s[i].maxincome;
+
                 cout << "\nStatus: "
                      << (s[i].active ? "Active" : "Inactive");
+
                 cout << "\n";
             }
         }
 
-        else if (choice == 3 )
+        else if(choice == 3)
         {
             int id;
+
             cout << "Enter Scheme ID: ";
             cin >> id;
+
             bool found = false;
-            for (int i = 0; i < s.size(); i++)
+
+            for(int i = 0; i < s.size(); i++)
             {
-                if (s[i].id == id)
+                if(s[i].id == id)
                 {
                     s[i].active = true;
-                    cout << "Status Activated Successfully!\n";
+
+                    saveSchemes(s);
+
+                    cout << "\nStatus Activated Successfully!";
+
                     found = true;
                     break;
                 }
             }
 
-
+            if(!found)
+            {
+                cout << "\nScheme ID Not Found!";
+            }
         }
-        else if (choice == 4)
+
+        else if(choice == 4)
         {
             int id;
+
             cout << "Enter Scheme ID: ";
             cin >> id;
-            bool found = false;
-            for (int i = 0; i < s.size(); i++)
-            {
-                if (s[i].id == id)
-                {
-                    found=true;
-                    cout << "Status Deactivated Successfully!\n";
-                    active=s[i].active;
 
+            bool found = false;
+
+            for(int i = 0; i < s.size(); i++)
+            {
+                if(s[i].id == id)
+                {
+                    s[i].active = false;
+
+                    saveSchemes(s);
+
+                    cout << "\nStatus Deactivated Successfully!";
+
+                    found = true;
                     break;
                 }
             }
 
-
-
+            if(!found)
+            {
+                cout << "\nScheme ID Not Found!";
+            }
         }
 
-        else if (choice == 5)
+        else if(choice == 5)
         {
-            cout << "Exiting Program...\n";
+            cout << "\nExiting Program...";
         }
 
         else
         {
-            cout << "Invalid Choice!\n";
+            cout << "\nInvalid Choice!";
         }
 
-    } while (choice != 5);
+    } while(choice != 5);
 
-     application a;
-     a.input();
-     a.status(active);
+    application a;
 
-
-
+    a.input();
 
     return 0;
 }
